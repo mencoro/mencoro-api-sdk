@@ -17,7 +17,9 @@ jobs:
   # but "somebody committed a regeneration they never compiled". Every language is built from the
   # committed sources exactly as a consumer would get them.
   python:
-    runs-on: ubuntu-latest
+    # Python 3.9, the package's requires-python floor, has no build for ubuntu-latest (26.04);
+    # 24.04 is the newest image actions/setup-python ships it for.
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
