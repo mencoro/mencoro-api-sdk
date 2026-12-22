@@ -15,14 +15,17 @@ objectives.
 
 - `openapi.json`: the contract every client is generated from.
 - `sdks.json`: the generator version, the package version and one entry per language (`dir`,
-  generator, config, and `testStubDir` where the generator writes test stubs). Adding a language is
-  one entry here.
+  generator, config, and `testStubDir` where the generator writes test stubs). Generating a new
+  language needs one entry here; building and publishing it also needs its job in `ci.yml` and
+  `release.yml`, and its manifest in `scripts/check-versions.py` when its registry reads one.
 - `generate.sh`: regenerates the clients in Docker (`openapitools/openapi-generator-cli` at
   `generatorVersion`), then deletes the files the previous `.openapi-generator/FILES` listed and the
   new one does not, and applies its post-generation corrections.
 - `python/`, `typescript/`, `php/`, `go/`, `java/`, `csharp/`, `ruby/`: one generated client each,
   with its own `docs/`. Everything inside them is generated: never edit it by hand, since the next
   run discards it. A file kept by hand is named in that directory's `.openapi-generator-ignore`.
+  The test stubs under `testStubDir` are the exception: written only when missing, never deleted.
+  Their `.github/workflows/` are generator output GitHub never runs, so leave them as generated.
 - `composer.json` at the root: the published PHP package, derived from `php/composer.json` by
   `scripts/php-root-manifest.py`, because Packagist reads the repository root.
 - `scripts/`: the post-generation corrections (`license.py`, `java-pom-publish.py`,
@@ -43,7 +46,8 @@ Regenerating must leave the tree unchanged against the committed contract: CI's
 `generated-sources-are-current` job runs `./generate.sh` and fails on any `git status --porcelain`
 output, untracked files included. A contract change goes in `openapi.json` and is committed with
 its regeneration; after one that adds a schema or operation, run `./generate.sh` twice before
-committing, so `.openapi-generator/FILES` drops the new test stubs again (`README.md`,
+committing, so `.openapi-generator/FILES` drops the new test stubs again. After one that drops a
+schema or operation, delete its stub under the SDK's `testStubDir` by hand (`README.md`,
 Regenerating).
 
 ## CI and release
@@ -59,8 +63,8 @@ Regenerating).
 
 ## Workflow actions
 
-Every `uses:` of a remote action in `.github/workflows/` is pinned to a full 40-character commit
-SHA, followed by a comment naming the tag it resolves to (`actions/checkout@<sha> # v4.4.0`). To
-change a version, resolve the new tag to its commit
+Every `uses:` of a remote action in the root `.github/workflows/` is pinned to a full 40-character
+commit SHA, followed by a comment naming the tag it resolves to (`actions/checkout@<sha> # v4.4.0`).
+To change a version, resolve the new tag to its commit
 (`gh api repos/<owner>/<repo>/commits/<tag> --jq .sha`) and update the SHA and the comment
 together. A local `./` action is referenced by path.
